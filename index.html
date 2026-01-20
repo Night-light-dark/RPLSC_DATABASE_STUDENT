@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPLSC - Date of Student</title>
+    <style>
+        /* --- AERONIX IDENTITY & THEME --- */
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Amasis MT Pro Medium', serif;
+            background: #0f1115; 
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            color: white; overflow-x: hidden;
+        }
+
+        /* --- GLASS PANEL (Login) --- */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 40px; border-radius: 24px; text-align: center;
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            width: 90%; max-width: 450px; transition: transform 0.3s;
+        }
+
+        .dashboard-panel { 
+            max-width: 1200px; 
+            display: none; 
+            align-items: start; 
+            flex-direction: column;
+            min-height: 80vh;
+        }
+
+        h1 { font-size: 32px; margin: 0 0 5px 0; font-weight: 700; background: linear-gradient(to bottom, #fff, #999); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { font-size: 10px; letter-spacing: 4px; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-bottom: 30px; }
+
+        /* --- TABS --- */
+        .tabs { display: flex; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; justify-content: center; }
+        .tab { background: transparent; border: none; color: #888; cursor: pointer; font-weight: 600; padding: 8px 15px; transition: all 0.3s; font-family: inherit; }
+        .tab:hover { color: white; }
+        .tab.active { color: #3fa9f5; border-bottom: 2px solid #3fa9f5; }
+
+        /* --- INPUTS --- */
+        select, input {
+            width: 100%; padding: 12px; margin-bottom: 15px;
+            background: #2b2b2b; 
+            border: 1px solid #444;
+            color: white; border-radius: 8px; outline: none; box-sizing: border-box;
+            transition: all 0.2s; font-size: 14px;
+        }
+        select option { background: #222; color: white; }
+        .modal-blue input:focus, .modal-blue select:focus { border-color: #3fa9f5; background: #333; }
+        .modal-green input:focus, .modal-green select:focus { border-color: #2ecc71; background: #333; }
+        input::placeholder { color: #777; }
+        label { display: block; text-align: left; font-size: 11px; color: #aaa; margin-bottom: 5px; margin-left: 2px; }
+
+        /* --- BUTTONS --- */
+        .btn { 
+            width: 100%; padding: 12px; 
+            background: linear-gradient(135deg, #2585c8, #1a5c8e);
+            border: none; color: white; border-radius: 8px; 
+            cursor: pointer; font-weight: bold; margin-top: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(37, 133, 200, 0.4); }
+        .btn:active { transform: scale(0.98); }
+        .btn-green { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .btn-green:hover { box-shadow: 0 5px 20px rgba(46, 204, 113, 0.4); }
+        .btn-red { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .btn-red:hover { box-shadow: 0 5px 20px rgba(231, 76, 60, 0.4); }
+        .btn-sm { padding: 8px 16px; font-size: 13px; width: auto; margin: 0; }
+        
+        .hidden { display: none !important; }
+
+        /* --- DASHBOARD UI --- */
+        .toolbar { 
+            display: flex; justify-content: space-between; align-items: center; width: 100%; 
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin-bottom: 20px; 
+            flex-wrap: wrap; gap: 15px; 
+        }
+        .search-bar { display: flex; gap: 10px; flex-grow: 1; max-width: 400px; }
+        
+        .grid-cards { 
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+            gap: 20px; width: 100%; margin-top: 10px; 
+        }
+        
+        .card { 
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); 
+            border-radius: 16px; padding: 20px; text-align: left; position: relative; 
+            cursor: pointer; transition: all 0.3s; 
+        }
+        .card:hover { transform: translateY(-5px); border-color: #3fa9f5; background: rgba(255,255,255,0.07); }
+        .card h3 { margin: 0 0 8px 0; color: #3fa9f5; font-size: 18px; }
+        .card p { margin: 4px 0; font-size: 13px; color: #ccc; }
+        .badge { position: absolute; top: 20px; right: 20px; font-size: 11px; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px; color: #aaa; }
+
+        /* --- ADMIN SECTION --- */
+        .admin-section { 
+            width: 100%; margin-top: 40px; border-top: 1px dashed rgba(255,255,255,0.15); 
+            padding-top: 25px; text-align: left; 
+        }
+        .list-item { 
+            display: flex; justify-content: space-between; background: rgba(0,0,0,0.2); 
+            padding: 12px; margin-bottom: 8px; border-radius: 8px; align-items: center; 
+            font-size: 13px; border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* --- MODALS --- */
+        .modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            z-index: 1000; width: 95%; 
+            max-height: 90vh; overflow-y: auto; 
+            background: #111; 
+            padding: 30px; border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        }
+        .modal-blue { max-width: 800px; border: 1px solid #3fa9f5; }
+        .modal-green { max-width: 400px; border: 1px solid #2ecc71; }
+        .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: left; margin-bottom: 20px; }
+        @media (max-width: 600px) { .modal-grid { grid-template-columns: 1fr; } }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 999; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHENTICATION SCREEN -->
+    <div class="glass-panel" id="loginSection">
+        <h1>RPLSC</h1>
+        <h2>Date of Student</h2>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('signup')">Sign Up</button>
+            <button class="tab" onclick="switchTab('login')">Log In</button>
+            <button class="tab" onclick="switchTab('apply')">Apply</button>
+        </div>
+
+        <div id="tab-signup">
+            <input id="suName" placeholder="Full Name">
+            <input id="suGmail" placeholder="Gmail Address">
+            <button class="btn" onclick="doSignup()">Get Temporary Access</button>
+        </div>
+
+        <div id="tab-login" class="hidden">
+            <input id="liName" placeholder="Username / Full Name">
+            <input type="password" id="liPass" placeholder="Password">
+            <button class="btn" onclick="doLoginInit()">Log In</button>
+        </div>
+
+        <div id="tab-apply" class="hidden">
+            <input id="apName" placeholder="Full Name">
+            <input id="apGmail" placeholder="Gmail Main">
+            <input type="password" id="apPass" placeholder="Desired Password">
+            <button class="btn btn-green" onclick="doApply()">Submit Application</button>
+        </div>
+
+        <p id="msg" style="color: #ff6b6b; font-size: 13px; margin-top: 15px; min-height: 20px;"></p>
+
+        <div id="otpSection" class="hidden" style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">
+            <p style="color:#2ecc71; font-size:14px; margin-bottom: 10px;">Security Verification Required</p>
+            <input id="otp1" placeholder="Enter OTP 1">
+            <input id="otp2" placeholder="Enter OTP 2 (Sub)" class="hidden">
+            <input id="otp3" placeholder="Enter OTP 3 (Admin)" class="hidden">
+            <button class="btn btn-green" onclick="verifyFinal()">Verify Identity</button>
+        </div>
+    </div>
+
+    <!-- DASHBOARD SCREEN -->
+    <div class="glass-panel dashboard-panel" id="dashboardSection">
+        <div class="toolbar">
+            <div style="text-align: left;">
+                <h1 style="font-size: 26px; margin:0;">Dashboard</h1>
+                <p id="userBadge" style="margin: 5px 0 0 0; font-size: 13px; color: #888;">Loading...</p>
+            </div>
+            
+            <div class="search-bar">
+                <input id="searchClass" placeholder="Class" style="margin:0;">
+                <input id="searchYear" placeholder="Year" style="margin:0;">
+                <button class="btn btn-sm" onclick="loadData()">Search</button>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+                <button class="btn btn-green hidden" id="addDataBtn" style="margin:0; padding:10px 20px;" onclick="showForm('add')">+ Add Data</button>
+                <!-- CHANGED: Now calls doLogout() instead of immediate reload -->
+                <button class="btn btn-red" id="logoutBtn" style="margin:0; padding:10px 20px;" onclick="doLogout()">Logout</button>
+            </div>
+        </div>
+
+        <div id="dataGrid" class="grid-cards">
+            <p style="color:#888;">Select filters or click Search to view data.</p>
+        </div>
+
+        <!-- ADMIN PANEL -->
+        <div id="adminPanel" class="admin-section hidden">
+            <h3 style="color:#e74c3c; margin-bottom: 15px;">Admin Control Center</h3>
+            <!-- CHANGED: grid-template-columns from 1fr 1fr to 1fr 1fr 1fr to fit the new LIVE Users section -->
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:30px;">
+                <div>
+                    <h4 style="color:#aaa;">Pending Applications</h4>
+                    <div id="appList"></div>
+                </div>
+                <div>
+                    <h4 style="color:#aaa;">User Management</h4>
+                    <button class="btn btn-green" onclick="showUserForm()" style="margin-bottom: 15px;">+ Create New System User</button>
+                    <div id="userList"></div>
+                </div>
+                <!-- NEW SECTION: LIVE USERS -->
+                <div>
+                    <h4 style="color:#aaa;">Live / Online Users</h4>
+                    <div id="liveList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATA FORM MODAL -->
+    <div id="formOverlay" class="overlay hidden"></div>
+    
+    <div id="dataForm" class="modal modal-blue hidden">
+        <h3 id="formTitle" style="color:#3fa9f5; margin-top:0; margin-bottom: 30px; text-align: center;">Add New Student</h3>
+        <input type="hidden" id="editRow">
+        <div class="modal-grid">
+            <div><label>Student Name</label><input id="fName" placeholder="Rahim Ahmed"></div>
+            <div><label>Class</label><input id="fClass" placeholder="9"></div>
+            <div><label>Roll</label><input id="fRoll" placeholder="01"></div>
+            <div><label>Section</label>
+                <select id="fSec"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select>
+            </div>
+            <div><label>Shift</label>
+                <select id="fShift"><option>Morning</option><option>Day</option></select>
+            </div>
+            <div><label>Year</label><input id="fYear" placeholder="2025"></div>
+            <div><label>SSC Group</label>
+                <select id="fSSC" onchange="checkSSC()"><option>None</option><option>Science</option><option>Commerce</option><option>Arts</option></select>
+            </div>
+            <div><label>SSC Year</label>
+                <select id="fSSCYear" disabled><option>None</option></select>
+            </div>
+            <div><label>Phone</label><input id="fPhone" placeholder="017..."></div>
+            <div><label>Location</label><input id="fLoc" placeholder="Dhaka"></div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn" style="background: #3fa9f5;" onclick="submitForm()">Save Record</button>
+            <button class="btn btn-red" onclick="closeForm()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- NEW USER FORM MODAL -->
+    <div id="userForm" class="modal modal-green hidden">
+        <h3 style="color:#2ecc71; margin-top:0; margin-bottom: 30px; text-align: center;">Create System User</h3>
+        <div style="text-align: left;">
+            <label>Full Name</label>
+            <input id="uFName" placeholder="Username">
+            <label>Gmail</label>
+            <input id="uFEmail" placeholder="user@gmail.com">
+            <label>Password</label>
+            <input id="uFPass" placeholder="Password">
+            <label>Role</label>
+            <select id="uFRole"><option value="User">User</option><option value="Editor">Editor</option><option value="Admin">Admin</option></select>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-green" onclick="submitUser()">Create User</button>
+            <button class="btn btn-red" onclick="closeUserForm()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // *** REPLACE THIS URL AFTER DEPLOYING APPS SCRIPT ***
+        const APP_URL = "https://script.google.com/macros/s/AKfycbwxUXRkVnB7fMZKDcgSSB7VAiIM9gqLOD-W7lB3BLFSUQN1tO6FoObtEKXj4sBKR84/exec"; 
+
+        let STATE = { role: "", name: "", isSignup: false };
+        
+        window.onload = function() {
+            const sscY = document.getElementById("fSSCYear");
+            for(let i=1970; i<=2070; i++){
+                let opt = document.createElement("option");
+                opt.value = i; opt.innerText = i;
+                sscY.appendChild(opt);
+            }
+            document.addEventListener('keydown', function(e) {
+                if(e.key === 'Enter') {
+                    if(!document.getElementById('loginSection').classList.contains('hidden')) doLoginInit();
+                    if(!document.getElementById('dataForm').classList.contains('hidden')) submitForm();
+                    if(!document.getElementById('userForm').classList.contains('hidden')) submitUser();
+                }
+            });
+        };
+
+        function checkSSC() { document.getElementById("fSSCYear").disabled = (document.getElementById("fSSC").value === "None"); }
+
+        function switchTab(t) {
+            ['signup','login','apply'].forEach(x => document.getElementById('tab-'+x).classList.add('hidden'));
+            document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-'+t).classList.remove('hidden');
+            event.target.classList.add('active');
+            document.getElementById('msg').innerText = "";
+        }
+
+        // --- AUTH ---
+        function doSignup() {
+            const n = document.getElementById('suName').value;
+            const g = document.getElementById('suGmail').value;
+            if(!n || !g) return alert("Fill all fields");
+            toggleLoad(true);
+            callAPI({action: "signup", name: n, gmail: g}, (data) => {
+                toggleLoad(false);
+                if(data.result === "otp_sent") setupOTP(n, "Temporary", true);
+                else alert(data.message);
+            });
+        }
+
+        function doApply() {
+            const n = document.getElementById('apName').value;
+            const g = document.getElementById('apGmail').value;
+            const p = document.getElementById('apPass').value;
+            toggleLoad(true);
+            callAPI({action: "apply_user", name: n, gmail: g, password: p}, (d) => { toggleLoad(false); alert(d.message); });
+        }
+
+        function doLoginInit() {
+            if(!document.getElementById('dataForm').classList.contains('hidden')) return;
+            const n = document.getElementById('liName').value;
+            const p = document.getElementById('liPass').value;
+            if(!n || !p) return;
+            toggleLoad(true);
+            callAPI({action: "login_init", name: n, password: p}, (data) => {
+                toggleLoad(false);
+                if(data.result === "otp_required") setupOTP(n, data.role, false);
+                else document.getElementById('msg').innerText = data.message;
+            });
+        }
+
+        function setupOTP(name, role, isSignup) {
+            STATE.name = name; STATE.role = role; STATE.isSignup = isSignup;
+            document.getElementById('loginSection').querySelectorAll('div[id^="tab-"]').forEach(d => d.classList.add('hidden'));
+            document.querySelector('.tabs').classList.add('hidden');
+            document.getElementById('otpSection').classList.remove('hidden');
+            if(role === 'Editor' || role === 'Admin') document.getElementById('otp2').classList.remove('hidden');
+            if(role === 'Admin') document.getElementById('otp3').classList.remove('hidden');
+        }
+
+        function verifyFinal() {
+            toggleLoad(true);
+            callAPI({
+                action: "verify_otp", name: STATE.name, role: STATE.role, isSignup: STATE.isSignup,
+                otp1: document.getElementById('otp1').value, otp2: document.getElementById('otp2').value, otp3: document.getElementById('otp3').value
+            }, (data) => {
+                toggleLoad(false);
+                if(data.result === "success") loadDashboard(STATE.role);
+                else alert("Invalid OTP. Try again.");
+            });
+        }
+
+        // --- LOGOUT LOGIC (NEW) ---
+        function doLogout() {
+            if (!STATE.name) return location.reload();
+            document.getElementById('logoutBtn').innerText = "Logging out...";
+            callAPI({action: "logout", name: STATE.name, role: STATE.role}, () => {
+                location.reload(); // Reload clears session locally after server sets Offline
+            });
+        }
+
+        // --- DASHBOARD ---
+        function loadDashboard(role) {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'flex';
+            document.getElementById('userBadge').innerText = STATE.name + " (" + role + ")";
+            if(role !== 'Temporary' && role !== 'User') document.getElementById('addDataBtn').classList.remove('hidden');
+            if(role === 'Admin') document.getElementById('adminPanel').classList.remove('hidden');
+            loadData();
+        }
+
+        function loadData() {
+            const cls = document.getElementById('searchClass').value;
+            const yr = document.getElementById('searchYear').value;
+            document.getElementById('dataGrid').innerHTML = "<p style='color:#888'>Fetching data...</p>";
+            callAPI({action: "get_data", role: STATE.role, searchClass: cls, searchYear: yr}, (resp) => {
+                const grid = document.getElementById('dataGrid');
+                grid.innerHTML = "";
+                if(resp.data.length === 0) grid.innerHTML = "<p>No records found.</p>";
+                resp.data.forEach(d => {
+                    let h = `<div class="card" onclick="editData('${escape(JSON.stringify(d))}')"><h3>${d.Name}</h3><p>Class: ${d.Class} | Roll: ${d.Roll}</p><p>Year: ${d.Year}</p>`;
+                    if(STATE.role !== "Temporary") h += `<span class="badge">${d.ID}</span><p>${d.Shift} | ${d.Section}</p><p>SSC: ${d.SSC} ${d.SSC!=='None' ? '('+d.SSCYear+')' : ''}</p><p style="font-size:10px; color:#666;">${d.Location}</p>`;
+                    h += `</div>`; grid.innerHTML += h;
+                });
+                if(STATE.role === 'Admin') renderAdmin(resp.users, resp.applications, resp.liveUsers); // ADDED 3rd param
+            });
+        }
+
+        // --- ADMIN RENDER (UPDATED WITH LIVE USERS) ---
+        function renderAdmin(users, apps, liveUsers) {
+            const ul = document.getElementById('userList');
+            const al = document.getElementById('appList');
+            const ll = document.getElementById('liveList'); // NEW
+            ul.innerHTML = ""; al.innerHTML = ""; ll.innerHTML = "";
+
+            if(apps) apps.forEach(a => {
+                al.innerHTML += `<div class="list-item"><span>${a.Name} <br><small style="color:#888">${a.Gmail}</small></span><div><button class="btn btn-sm btn-green" onclick="admAct('approve_app', ${a.row})">✓</button><button class="btn btn-sm btn-red" onclick="admAct('reject_app', ${a.row})">✗</button></div></div>`;
+            });
+
+            if(users) users.forEach(u => {
+                ul.innerHTML += `<div class="list-item"><span>${u.Name} <span style="color:#3fa9f5">[${u.Role}]</span></span><button class="btn btn-sm btn-red" onclick="admAct('delete_user', ${u.row})">Del</button></div>`;
+            });
+
+            // NEW: Render Live Users
+            if(liveUsers && liveUsers.length > 0) {
+                liveUsers.forEach(l => {
+                    ll.innerHTML += `<div class="list-item" style="border-left: 3px solid #2ecc71;">
+                        <span>${l.Name} <span style="color:#2ecc71">[${l.Role}]</span><br><small style="color:#888">In: ${l.LoginTime}</small></span>
+                        <span style="color:#2ecc71; font-weight:bold; font-size:11px;">• Online</span>
+                    </div>`;
+                });
+            } else {
+                ll.innerHTML = "<p style='color:#666; font-size:13px;'>No active sessions.</p>";
+            }
+        }
+
+        function admAct(sub, row) { if(!confirm("Are you sure?")) return; callAPI({action: "admin_action", subAction: sub, row: row}, (d) => { alert(d.message); loadData(); }); }
+
+        function showUserForm() { document.getElementById('userForm').classList.remove('hidden'); document.getElementById('formOverlay').classList.remove('hidden'); document.getElementById('uFName').focus(); }
+        function closeUserForm() { document.getElementById('userForm').classList.add('hidden'); document.getElementById('formOverlay').classList.add('hidden'); }
+        function submitUser() {
+            const n = document.getElementById('uFName').value, g = document.getElementById('uFEmail').value, p = document.getElementById('uFPass').value, r = document.getElementById('uFRole').value;
+            if(!n || !g || !p) return alert("Fill all fields");
+            toggleLoad(true);
+            callAPI({ action: "admin_action", subAction: "add_user", uName: n, uGmail: g, uSub: "", uPass: p, uRole: r }, (d) => {
+                toggleLoad(false); closeUserForm(); document.getElementById('uFName').value = ""; document.getElementById('uFEmail').value = ""; document.getElementById('uFPass').value = ""; loadData(); alert(d.message);
+            });
+        }
+
+        function showForm(mode) {
+            document.getElementById('dataForm').classList.remove('hidden'); document.getElementById('formOverlay').classList.remove('hidden');
+            document.getElementById('formTitle').innerText = mode==='add' ? 'Add New Student' : 'Edit Student Details';
+            document.getElementById('editRow').value = mode==='add' ? '0' : '';
+            if(mode === 'add') { document.querySelectorAll('.modal-grid input').forEach(i => i.value = ''); document.getElementById('fName').focus(); }
+        }
+        function closeForm() { document.getElementById('dataForm').classList.add('hidden'); document.getElementById('formOverlay').classList.add('hidden'); }
+        function editData(json) {
+            if(STATE.role === 'Temporary' || STATE.role === 'User') return;
+            const d = JSON.parse(unescape(json)); showForm('edit');
+            document.getElementById('editRow').value = d.row; document.getElementById('fName').value = d.Name; document.getElementById('fClass').value = d.Class;
+            document.getElementById('fRoll').value = d.Roll; document.getElementById('fSec').value = d.Section; document.getElementById('fShift').value = d.Shift;
+            document.getElementById('fYear').value = d.Year; document.getElementById('fSSC').value = d.SSC; checkSSC(); document.getElementById('fSSCYear').value = d.SSCYear;
+            document.getElementById('fPhone').value = d.Phone; document.getElementById('fLoc').value = d.Location;
+        }
+        function submitForm() {
+            const row = document.getElementById('editRow').value;
+            const form = { name: document.getElementById('fName').value, class: document.getElementById('fClass').value, roll: document.getElementById('fRoll').value, section: document.getElementById('fSec').value, shift: document.getElementById('fShift').value, year: document.getElementById('fYear').value, ssc: document.getElementById('fSSC').value, sscYear: document.getElementById('fSSCYear').value, phone: document.getElementById('fPhone').value, location: document.getElementById('fLoc').value };
+            toggleLoad(true);
+            callAPI({action: row==='0'?'add_data':'edit_db', row: row, form: form, role: STATE.role}, (d) => { toggleLoad(false); closeForm(); loadData(); alert(d.message); });
+        }
+
+        function callAPI(data, cb) { fetch(APP_URL, {method: "POST", body: JSON.stringify(data)}).then(r => r.json()).then(cb).catch(e => { toggleLoad(false); alert("Connection Error: " + e); }); }
+        function toggleLoad(isLoading) { const btn = document.querySelector('.modal:not(.hidden) .btn-green') || document.querySelector('.modal:not(.hidden) .btn[style*="#3fa9f5"]') || document.querySelector('button:active'); if(btn) btn.innerText = isLoading ? "Processing..." : (btn.innerText === "Processing..." ? "Submit" : btn.innerText); }
+    </script>
+</body>
+</html>
